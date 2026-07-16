@@ -8,6 +8,7 @@ from app.core.db import Base
 
 # Import model modules here so their tables register on Base.metadata
 # before autogenerate runs. (Populated as feature modules land.)
+from app.modules.files import models as _files_models  # noqa: E402, F401
 from app.modules.users import models as _users_models  # noqa: E402, F401
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection

@@ -14,6 +14,7 @@ dependencies = [
     "redis>=5.2",
     "structlog>=24.4",
     "pyjwt[crypto]>=2.10",
+    "boto3>=1.35",
 ]
 
 [dependency-groups]
@@ -24,6 +25,7 @@ dev = [
     "pytest-asyncio>=0.25",
     "httpx>=0.28",
     "testcontainers[postgres,redis]>=4.9",
+    "boto3-stubs[s3]>=1.35",
 ]
 
 [tool.uv]

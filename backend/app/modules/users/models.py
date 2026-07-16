@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, func
 from sqlalchemy.dialects.postgresql import CITEXT
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -22,8 +22,11 @@ class User(Base):
     id: Mapped[uuid.UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
     display_name: Mapped[str | None] = mapped_column(Text)
-    # FK constraint to files.id is added in Step 3, when that table exists.
-    avatar_file_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True))
+    avatar_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("files.id", ondelete="SET NULL", use_alter=True, name="fk_users_avatar_file"),
+        index=True,
+    )
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
 
     created_at: Mapped[datetime] = mapped_column(

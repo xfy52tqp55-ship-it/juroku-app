@@ -35,6 +35,23 @@ class Settings(BaseSettings):
     supabase_audience: str = "authenticated"
     supabase_jwt_algorithms: tuple[str, ...] = ("RS256", "ES256")
 
+    # Object storage (S3-compatible: Cloudflare R2 in prod, MinIO locally).
+    # endpoint None -> real AWS; set it for R2/MinIO.
+    storage_endpoint_url: str | None = "http://localhost:9000"
+    storage_region: str = "auto"
+    storage_access_key: str = "minio"
+    storage_secret_key: str = "minio12345"
+    storage_bucket: str = "juroku"
+    storage_presign_ttl_seconds: int = 900  # 15 minutes
+    file_max_size_bytes: int = 25 * 1024 * 1024  # 25 MB
+    file_allowed_mime_types: tuple[str, ...] = (
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif",
+        "application/pdf",
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:
