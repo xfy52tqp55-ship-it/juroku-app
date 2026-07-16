@@ -6,23 +6,31 @@ Tiers (see TESTING.md):
 """
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from app.core.db import Base, get_session
 from app.core.redis import get_redis
+from app.core.security import get_jwt_verifier
 from app.main import app
 from httpx import ASGITransport, AsyncClient
 from redis.asyncio import Redis
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 from testcontainers.postgres import PostgresContainer
 from testcontainers.redis import RedisContainer
 
+from tests.support.jwt import TokenFactory
 
-def pytest_collection_modifyitems(
-    config: pytest.Config, items: list[pytest.Item]
-) -> None:
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Tag tests by directory so `-m unit` / `-m integration` work without boilerplate."""
     for item in items:
         path = str(item.fspath)
@@ -30,6 +38,14 @@ def pytest_collection_modifyitems(
             item.add_marker(pytest.mark.integration)
         elif "/unit/" in path:
             item.add_marker(pytest.mark.unit)
+
+
+# --- JWT signing (in-memory, no infrastructure) ---
+
+
+@pytest.fixture(scope="session")
+def token_factory() -> TokenFactory:
+    return TokenFactory()
 
 
 # --- Session-scoped infrastructure (containers start once per test run) ---
@@ -49,41 +65,57 @@ def redis_url() -> Iterator[str]:
         yield f"redis://{host}:{port}/0"
 
 
-# --- Per-test database schema ---
+@pytest.fixture(scope="session")
+def _migrated_db(postgres_url: str) -> Iterator[None]:
+    """Run the real Alembic migration chain once against the container (LLD §13).
+
+    Sync fixture on purpose: alembic drives its own event loop, so it must not
+    run inside a test's running loop.
+    """
+    os.environ["ALEMBIC_DATABASE_URL"] = postgres_url
+    try:
+        command.upgrade(Config(str(BACKEND_ROOT / "alembic.ini")), "head")
+        yield
+    finally:
+        os.environ.pop("ALEMBIC_DATABASE_URL", None)
+
+
+# --- Per-test database (schema migrated once, data truncated each test) ---
 
 
 @pytest.fixture
-async def db_engine(postgres_url: str) -> AsyncIterator[AsyncEngine]:
-    """Create a fresh schema per test for isolation.
-
-    Uses ``Base.metadata.create_all`` while there are no migrations yet.
-    Switches to ``alembic upgrade head`` in Step 2 so SIT exercises the real
-    migration chain, per LLD §13.
-    """
+async def db_engine(_migrated_db: None, postgres_url: str) -> AsyncIterator[AsyncEngine]:
     engine = create_async_engine(postgres_url, poolclass=NullPool)
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+        for table in reversed(Base.metadata.sorted_tables):
+            await conn.execute(text(f'TRUNCATE TABLE "{table.name}" RESTART IDENTITY CASCADE'))
     yield engine
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
     await engine.dispose()
 
 
 @pytest.fixture
-async def client(db_engine: AsyncEngine, redis_url: str) -> AsyncIterator[AsyncClient]:
-    """API client with DB + Redis dependencies pointed at testcontainers."""
+async def client(
+    db_engine: AsyncEngine, redis_url: str, token_factory: TokenFactory
+) -> AsyncIterator[AsyncClient]:
+    """API client with DB, Redis, and the JWT verifier pointed at test doubles."""
     session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
     test_redis: Redis = Redis.from_url(redis_url, decode_responses=True)
 
     async def _override_session() -> AsyncIterator[object]:
         async with session_factory() as session:
-            yield session
+            try:
+                yield session
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
 
     async def _override_redis() -> Redis:
         return test_redis
 
     app.dependency_overrides[get_session] = _override_session
     app.dependency_overrides[get_redis] = _override_redis
+    app.dependency_overrides[get_jwt_verifier] = lambda: token_factory.verifier
 
     transport = ASGITransport(app=app)
     try:

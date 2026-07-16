@@ -13,6 +13,7 @@ dependencies = [
     "asyncpg>=0.30",
     "redis>=5.2",
     "structlog>=24.4",
+    "pyjwt[crypto]>=2.10",
 ]
 
 [dependency-groups]
@@ -35,6 +36,10 @@ src = ["app", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC", "C4", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic writes these; keep them as generated.
+"alembic/versions/*" = ["E501"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI dependency markers are called in argument defaults by design.

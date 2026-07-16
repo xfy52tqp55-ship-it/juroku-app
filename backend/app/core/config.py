@@ -27,6 +27,14 @@ class Settings(BaseSettings):
 
     api_v1_prefix: str = "/api/v1"
 
+    # Supabase JWT verification. Empty locally; set per-project on staging/prod.
+    # jwks_url -> https://<project>.supabase.co/auth/v1/.well-known/jwks.json
+    # issuer   -> https://<project>.supabase.co/auth/v1
+    supabase_jwks_url: str | None = None
+    supabase_issuer: str | None = None
+    supabase_audience: str = "authenticated"
+    supabase_jwt_algorithms: tuple[str, ...] = ("RS256", "ES256")
+
 
 @lru_cache
 def get_settings() -> Settings:

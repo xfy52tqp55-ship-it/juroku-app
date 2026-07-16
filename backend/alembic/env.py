@@ -1,22 +1,27 @@
 import asyncio
+import os
 from logging.config import fileConfig
 
 from alembic import context
 from app.core.config import get_settings
 from app.core.db import Base
-from sqlalchemy import pool
-from sqlalchemy.engine import Connection
-from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # Import model modules here so their tables register on Base.metadata
 # before autogenerate runs. (Populated as feature modules land.)
+from app.modules.users import models as _users_models  # noqa: E402, F401
+from sqlalchemy import pool
+from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
 # Connection URL comes from application settings, not alembic.ini.
-config.set_main_option("sqlalchemy.url", str(get_settings().database_url))
+# ALEMBIC_DATABASE_URL overrides it (used by the SIT harness to target a
+# testcontainers database without touching app settings).
+_db_url = os.getenv("ALEMBIC_DATABASE_URL") or str(get_settings().database_url)
+config.set_main_option("sqlalchemy.url", _db_url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
