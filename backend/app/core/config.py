@@ -31,9 +31,15 @@ class Settings(BaseSettings):
     # jwks_url -> https://<project>.supabase.co/auth/v1/.well-known/jwks.json
     # issuer   -> https://<project>.supabase.co/auth/v1
     supabase_jwks_url: str | None = None
+    # Supabase's default local/legacy signing is HS256 with a shared secret;
+    # cloud projects can instead expose asymmetric keys via supabase_jwks_url.
+    supabase_jwt_secret: str | None = None
     supabase_issuer: str | None = None
     supabase_audience: str = "authenticated"
     supabase_jwt_algorithms: tuple[str, ...] = ("RS256", "ES256")
+
+    # Browser origins allowed to call the API (the frontend dev server).
+    cors_origins: tuple[str, ...] = ("http://localhost:3000",)
 
     # Object storage (S3-compatible: Cloudflare R2 in prod, MinIO locally).
     # endpoint None -> real AWS; set it for R2/MinIO.

@@ -29,12 +29,14 @@ class JwtVerifier:
         algorithms: tuple[str, ...],
         jwks_client: PyJWKClient | None = None,
         public_key: Any = None,
+        secret: str | None = None,
     ) -> None:
         self._issuer = issuer
         self._audience = audience
         self._algorithms = list(algorithms)
         self._jwks_client = jwks_client
         self._public_key = public_key
+        self._secret = secret
 
     def verify(self, token: str) -> dict[str, Any]:
         """Return validated claims, or raise jwt.InvalidTokenError."""
@@ -43,6 +45,8 @@ class JwtVerifier:
             key: Any = self._jwks_client.get_signing_key_from_jwt(token).key
         elif self._public_key is not None:
             key = self._public_key
+        elif self._secret is not None:
+            key = self._secret
         else:  # pragma: no cover - guarded by construction
             raise RuntimeError("JwtVerifier has no key source configured")
 
@@ -58,16 +62,27 @@ class JwtVerifier:
 
 @lru_cache
 def get_jwt_verifier() -> JwtVerifier:
-    """FastAPI dependency: the app-wide verifier. Overridden in tests."""
+    """FastAPI dependency: the app-wide verifier. Overridden in tests.
+
+    Prefers a shared HS256 secret (Supabase's default) when set; otherwise
+    verifies asymmetric tokens against the JWKS endpoint.
+    """
     settings = get_settings()
-    if not settings.supabase_jwks_url:
-        raise RuntimeError(
-            "SUPABASE_JWKS_URL is not configured; cannot verify tokens. "
-            "Set the Supabase auth env vars (see .env.example)."
+    if settings.supabase_jwt_secret:
+        return JwtVerifier(
+            issuer=settings.supabase_issuer,
+            audience=settings.supabase_audience,
+            algorithms=("HS256",),
+            secret=settings.supabase_jwt_secret,
         )
-    return JwtVerifier(
-        issuer=settings.supabase_issuer,
-        audience=settings.supabase_audience,
-        algorithms=settings.supabase_jwt_algorithms,
-        jwks_client=PyJWKClient(settings.supabase_jwks_url),
+    if settings.supabase_jwks_url:
+        return JwtVerifier(
+            issuer=settings.supabase_issuer,
+            audience=settings.supabase_audience,
+            algorithms=settings.supabase_jwt_algorithms,
+            jwks_client=PyJWKClient(settings.supabase_jwks_url),
+        )
+    raise RuntimeError(
+        "No Supabase JWT config; set SUPABASE_JWT_SECRET (HS256) or "
+        "SUPABASE_JWKS_URL (asymmetric). See .env.example."
     )
