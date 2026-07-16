@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juroku · Core System LLD</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+<style>
+  :root{
+    --ink:#111827; --body:#374151; --muted:#6b7280; --faint:#9ca3af;
+    --line:#e5e7eb; --soft:#f9fafb; --card:#ffffff;
+    --accent:#4f46e5; --accent-soft:#eef2ff;
+    --side-bg:#111827; --side-ink:#9ca3af; --side-active:#ffffff;
+    --get:#0d9488; --post:#4f46e5; --patch:#d97706; --del:#dc2626;
+    --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0}
+  html{scroll-behavior:smooth;scroll-padding-top:24px}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;color:var(--body);background:var(--soft);line-height:1.65;font-size:15.5px}
+
+  .layout{display:flex;min-height:100vh}
+  nav{width:248px;flex-shrink:0;background:var(--side-bg);padding:32px 0;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .brand{padding:0 24px 24px;border-bottom:1px solid #1f2937;margin-bottom:16px}
+  .brand .logo{color:#fff;font-weight:700;font-size:1.05rem;letter-spacing:-.01em}
+  .brand .tag{color:var(--faint);font-size:.75rem;margin-top:2px}
+  nav .grp{padding:14px 24px 4px;font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#4b5563}
+  nav a{display:block;padding:6px 24px;color:var(--side-ink);text-decoration:none;font-size:.86rem;border-left:2px solid transparent}
+  nav a:hover{color:var(--side-active);background:#1f2937}
+
+  main{flex:1;min-width:0;padding:56px 64px 120px;max-width:900px}
+  header.hero{margin-bottom:48px}
+  .hero .kicker{color:var(--accent);font-weight:700;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+  .hero h1{color:var(--ink);font-size:2.3rem;letter-spacing:-.03em;line-height:1.15;margin:8px 0 12px}
+  .hero p{font-size:1.05rem;color:var(--muted);max-width:60ch}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:.78rem;color:var(--body);font-weight:500}
+
+  section{margin-top:72px}
+  .sec-label{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .sec-num{background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.75rem;border-radius:6px;padding:2px 9px;font-family:var(--mono)}
+  h2{color:var(--ink);font-size:1.55rem;letter-spacing:-.02em}
+  .lede{color:var(--muted);margin:8px 0 24px;max-width:64ch}
+  h3{color:var(--ink);font-size:1.02rem;margin:32px 0 10px;letter-spacing:-.01em}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  li::marker{color:var(--faint)}
+  strong{color:var(--ink);font-weight:600}
+  code{background:#eef0f4;color:#1f2937;padding:2px 6px;border-radius:5px;font-size:.83em;font-family:var(--mono)}
+  pre{background:#0b1120;color:#dbe4f3;padding:20px 22px;border-radius:var(--radius);overflow-x:auto;font-size:.82rem;line-height:1.6;margin:16px 0;font-family:var(--mono)}
+  pre code{background:none;padding:0;color:inherit;font-size:1em}
+  pre .c{color:#64748b}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:20px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .card .k{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+  .card .v{color:var(--ink);font-weight:600;font-size:.95rem;margin:3px 0 5px}
+  .card .why{font-size:.82rem;color:var(--muted);line-height:1.5}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 28px;margin:20px 0}
+  .panel-title{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  .diagram{overflow-x:auto}
+  .diagram .mermaid{display:flex;justify-content:center}
+
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:.86rem;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+  th{background:var(--soft);text-align:left;padding:10px 14px;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+  td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+
+  .api{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:20px 0;overflow:hidden}
+  .ep{display:flex;align-items:baseline;gap:14px;padding:11px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .ep:last-child{border-bottom:none}
+  .m{font-family:var(--mono);font-weight:700;font-size:.7rem;border-radius:5px;padding:3px 8px;min-width:52px;text-align:center;color:#fff}
+  .m.get{background:var(--get)} .m.post{background:var(--post)} .m.patch{background:var(--patch)} .m.del{background:var(--del)}
+  .ep .path{font-family:var(--mono);font-size:.85rem;color:var(--ink);font-weight:500}
+  .ep .desc{font-size:.82rem;color:var(--muted);margin-left:auto}
+
+  .callout{border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 var(--radius) var(--radius) 0;padding:14px 18px;margin:18px 0;font-size:.92rem}
+  .callout strong{color:var(--accent)}
+
+  .steps{counter-reset:step;list-style:none;padding:0;margin:20px 0}
+  .steps li{counter-increment:step;display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);margin:0;align-items:baseline}
+  .steps li:last-child{border-bottom:none}
+  .steps li::before{content:counter(step);background:var(--ink);color:#fff;font-weight:700;font-size:.75rem;border-radius:999px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transform:translateY(3px)}
+  .steps .t{color:var(--ink);font-weight:600}
+  .steps .d{color:var(--muted);font-size:.88rem}
+
+  @media(max-width:900px){
+    nav{display:none}
+    main{padding:32px 20px 80px}
+    .ep .desc{margin-left:66px;width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <div class="brand">
+    <div class="logo">Juroku</div>
+    <div class="tag">Core System · LLD v1</div>
+  </div>
+  <div class="grp">Overview</div>
+  <a href="#overview">System overview</a>
+  <a href="#lifecycle">Request lifecycle</a>
+  <div class="grp">Backend</div>
+  <a href="#layout-sec">Repository &amp; modules</a>
+  <a href="#api">API design</a>
+  <div class="grp">Data</div>
+  <a href="#database">Schema &amp; ERD</a>
+  <div class="grp">Auth</div>
+  <a href="#auth">Identity &amp; access</a>
+  <div class="grp">Platform services</div>
+  <a href="#jobs">Background jobs</a>
+  <a href="#files">File uploads</a>
+  <a href="#payments">Payments</a>
+  <a href="#redis">Redis</a>
+  <div class="grp">Operations</div>
+  <a href="#observability">Observability</a>
+  <a href="#infra">Environments &amp; CI</a>
+  <a href="#testing">Testing</a>
+  <div class="grp">Delivery</div>
+  <a href="#build">Build order</a>
+</nav>
+
+<main>
+
+<header class="hero">
+  <div class="kicker">Low-Level Design</div>
+  <h1>Core System</h1>
+  <p>The reusable platform layer for a single-tenant B2C product: one FastAPI monolith, one Postgres database, one worker — with auth, files, billing, and jobs solved once so every feature ships on top of them.</p>
+  <div class="meta">
+    <span class="chip">Python 3.12 · FastAPI</span>
+    <span class="chip">PostgreSQL 16</span>
+    <span class="chip">Supabase Auth</span>
+    <span class="chip">Redis · Celery</span>
+    <span class="chip">Next.js</span>
+    <span class="chip">Modular monolith</span>
+  </div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section id="overview">
+  <div class="sec-label"><span class="sec-num">01</span><h2>System overview</h2></div>
+  <p class="lede">Five runtime pieces — frontend, API, worker, Postgres, Redis — plus managed services for everything not worth operating ourselves.</p>
+
+  <div class="panel diagram">
+    <div class="panel-title">Architecture</div>
+    <pre class="mermaid">
+flowchart TB
+    B[Browser / Mobile]
+    FE[Next.js — Vercel]
+    AUTH[Supabase Auth]
+    API["FastAPI monolith — Railway&lt;br/&gt;users · files · billing · notifications"]
+    W["Celery worker + beat — Railway"]
+    PG[(PostgreSQL 16 — Neon)]
+    R[(Redis 7 — Upstash)]
+    S3[(Cloudflare R2)]
+    STRIPE[Stripe]
+    EMAIL[Resend]
+
+    B --> FE
+    B &lt;--&gt;|session| AUTH
+    FE --&gt;|Bearer JWT| API
+    API -.-&gt;|cached JWKS| AUTH
+    API --> PG
+    API &lt;--&gt; R
+    R --&gt;|jobs| W
+    W --> PG
+    W --> EMAIL
+    W &lt;--&gt; STRIPE
+    B --&gt;|pre-signed PUT / GET| S3
+    API --&gt;|presign| S3
+    STRIPE --&gt;|webhooks| API
+    </pre>
+  </div>
+
+  <h3>Key decisions</h3>
+  <div class="cards">
+    <div class="card"><div class="k">Backend</div><div class="v">FastAPI · Python 3.12</div><div class="why">Async, Pydantic-native validation, OpenAPI docs generated for free.</div></div>
+    <div class="card"><div class="k">Database</div><div class="v">PostgreSQL 16</div><div class="why">Relational + JSONB + full-text search — one database covers every MVP need.</div></div>
+    <div class="card"><div class="k">ORM / migrations</div><div class="v">SQLAlchemy 2.0 + Alembic</div><div class="why">Mature and explicit. Pydantic schemas kept separate — no SQLModel magic.</div></div>
+    <div class="card"><div class="k">Auth</div><div class="v">Supabase Auth</div><div class="why">Managed signup/login/OAuth. Backend only verifies JWTs. Swappable for Clerk.</div></div>
+    <div class="card"><div class="k">Jobs</div><div class="v">Celery + Redis</div><div class="why">Mature retries and beat scheduling. Taskiq is the async escape hatch later.</div></div>
+    <div class="card"><div class="k">Storage</div><div class="v">Cloudflare R2</div><div class="why">S3-compatible, zero egress fees. Pre-signed URLs — bytes never transit the API.</div></div>
+    <div class="card"><div class="k">Payments</div><div class="v">Stripe</div><div class="why">Webhook-driven; entitlements read from a local table synced from Stripe.</div></div>
+    <div class="card"><div class="k">Email</div><div class="v">Resend</div><div class="why">Behind a one-function interface — swapping providers is a one-file change.</div></div>
+    <div class="card"><div class="k">Frontend</div><div class="v">Next.js (App Router)</div><div class="why">Talks to <code>/api/v1</code>; Supabase JS owns the auth session client-side.</div></div>
+    <div class="card"><div class="k">Observability</div><div class="v">Sentry + structlog</div><div class="why">JSON logs with request IDs; errors from API, worker, and frontend in one place.</div></div>
+    <div class="card"><div class="k">Tooling</div><div class="v">uv · Ruff · mypy · pytest</div><div class="why">Current Python defaults; fast enough to run on every save and every PR.</div></div>
+    <div class="card"><div class="k">Deploy</div><div class="v">Railway + Vercel + Neon + Upstash</div><div class="why">Lowest ops burden for a solo developer; all four have real free tiers.</div></div>
+  </div>
+
+  <div class="callout"><strong>Architecture style:</strong> modular monolith. One deployable API with strict internal module boundaries, plus one worker sharing the same codebase. Microservice-style separation without the distributed-systems tax; any module can be extracted later if load demands it.</div>
+</section>
+
+<!-- ============ LIFECYCLE ============ -->
+<section id="lifecycle">
+  <div class="sec-label"><span class="sec-num">02</span><h2>Request lifecycle</h2></div>
+  <p class="lede">What happens to every authenticated request, in order.</p>
+  <ol class="steps">
+    <li><div><span class="t">Edge</span> — <span class="d">Browser calls the API with <code>Authorization: Bearer &lt;JWT&gt;</code> issued by Supabase.</span></div></li>
+    <li><div><span class="t">Middleware</span> — <span class="d">Generate <code>request_id</code>, start structlog context, apply Redis rate limit (100 req/min/user → <code>429</code> + <code>Retry-After</code>).</span></div></li>
+    <li><div><span class="t">Auth dependency</span> — <span class="d">Verify JWT locally against cached JWKS, load (or JIT-create) the <code>users</code> row, reject banned/deleted.</span></div></li>
+    <li><div><span class="t">Router → service</span> — <span class="d">Pydantic validates the body; router calls the module's service, which owns all business logic.</span></div></li>
+    <li><div><span class="t">Data + side effects</span> — <span class="d">Service reads/writes Postgres in one transaction; anything &gt;200ms (email, exports, third-party calls) is enqueued to Celery instead.</span></div></li>
+    <li><div><span class="t">Response</span> — <span class="d">Pydantic response schema serializes (never raw DB models); errors always use the standard envelope.</span></div></li>
+  </ol>
+</section>
+
+<!-- ============ REPO ============ -->
+<section id="layout-sec">
+  <div class="sec-label"><span class="sec-num">03</span><h2>Repository &amp; modules</h2></div>
+  <p class="lede">A monorepo with one backend package. Every domain is a self-contained module with the same four-file anatomy.</p>
+<pre><code>repo/
+  backend/
+    app/
+      core/              <span class="c"># settings · db session · security deps · logging</span>
+      modules/
+        users/           <span class="c"># router.py · service.py · models.py · schemas.py</span>
+        files/
+        billing/
+        notifications/
+      workers/           <span class="c"># celery_app.py · tasks/{email,billing,cleanup}.py</span>
+      main.py            <span class="c"># app factory — mounts routers, middleware</span>
+    alembic/             <span class="c"># versioned migrations</span>
+    tests/               <span class="c"># unit + api (testcontainers Postgres)</span>
+    pyproject.toml       <span class="c"># uv-managed</span>
+    Dockerfile           <span class="c"># one image; API and worker differ by command</span>
+  frontend/              <span class="c"># Next.js app</span>
+  docker-compose.yml     <span class="c"># local: postgres · redis · minio · mailpit</span>
+  .github/workflows/ci.yml</code></pre>
+
+  <h3>Module anatomy &amp; rules</h3>
+  <table>
+    <tr><th>File</th><th>Owns</th><th>Rule</th></tr>
+    <tr><td><code>router.py</code></td><td>HTTP concerns only</td><td>Parses request, calls service, shapes response. No business logic.</td></tr>
+    <tr><td><code>service.py</code></td><td>Business logic</td><td>Framework-agnostic, fully unit-testable. The only public surface of a module.</td></tr>
+    <tr><td><code>models.py</code></td><td>SQLAlchemy tables</td><td>Never serialized directly to clients.</td></tr>
+    <tr><td><code>schemas.py</code></td><td>Pydantic DTOs</td><td>Every request and response passes through one.</td></tr>
+  </table>
+  <div class="callout"><strong>Boundary rule:</strong> modules may import <code>core</code>, never each other's internals. Cross-module calls go through the other module's <code>service</code> — this is what keeps later extraction possible.</div>
+</section>
+
+<!-- ============ API ============ -->
+<section id="api">
+  <div class="sec-label"><span class="sec-num">04</span><h2>API design</h2></div>
+  <p class="lede">JSON only, versioned at <code>/api/v1</code>. Conventions first, then the MVP surface.</p>
+
+  <h3>Conventions</h3>
+  <ul>
+    <li><strong>Errors</strong> — every non-2xx returns <code>{"error": {"code", "message", "details"}}</code> with stable machine codes and a matching HTTP status (400/401/403/404/409/422/429/500).</li>
+    <li><strong>Pagination</strong> — cursor-based: <code>?limit=20&amp;cursor=…</code> → <code>{"items": [], "next_cursor": "…"}</code>.</li>
+    <li><strong>Partial updates</strong> — <code>PATCH</code> only; no <code>PUT</code>.</li>
+    <li><strong>Idempotency</strong> — retryable mutations accept an <code>Idempotency-Key</code> header (Redis SETNX, 24h TTL).</li>
+    <li><strong>Rate limiting</strong> — Redis fixed window per user (per IP when anonymous).</li>
+  </ul>
+
+  <h3>MVP endpoints</h3>
+  <div class="api">
+    <div class="ep"><span class="m get">GET</span><span class="path">/health</span><span class="desc">liveness — DB + Redis ping</span></div>
+    <div class="ep"><span class="m get">GET</span><span class="path">/me</span><span class="desc">profile; JIT-creates the users row</span></div>
+    <div class="ep"><span class="m patch">PATCH</span><span class="path">/me</span><span class="desc">update profile</span></div>
+    <div class="ep"><span class="m del">DELETE</span><span class="path">/me</span><span class="desc">soft delete + enqueue cleanup</span></div>
+    <div class="ep"><span class="m post">POST</span><span class="path">/files/presign</span><span class="desc">→ {upload_url, file_id}</span></div>
+    <div class="ep"><span class="m post">POST</span><span class="path">/files/{id}/confirm</span><span class="desc">validate upload → status: ready</span></div>
+    <div class="ep"><span class="m get">GET</span><span class="path">/notifications?unread=true</span><span class="desc">cursor-paginated feed</span></div>
+    <div class="ep"><span class="m post">POST</span><span class="path">/notifications/{id}/read</span><span class="desc">mark read</span></div>
+    <div class="ep"><span class="m post">POST</span><span class="path">/billing/checkout</span><span class="desc">→ Stripe Checkout URL</span></div>
+    <div class="ep"><span class="m post">POST</span><span class="path">/billing/portal</span><span class="desc">→ Stripe customer portal URL</span></div>
+    <div class="ep"><span class="m get">GET</span><span class="path">/billing/subscription</span><span class="desc">current plan from local table</span></div>
+    <div class="ep"><span class="m post">POST</span><span class="path">/webhooks/stripe</span><span class="desc">signature-verified, no JWT</span></div>
+  </div>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section id="database">
+  <div class="sec-label"><span class="sec-num">05</span><h2>Schema &amp; ERD</h2></div>
+  <p class="lede">Six tables cover the whole core. Conventions: UUID v7 primary keys, <code>created_at</code>/<code>updated_at</code> everywhere, <code>timestamptz</code> always, soft delete only where noted.</p>
+
+  <div class="panel diagram">
+    <div class="panel-title">Entity relationships</div>
+    <pre class="mermaid">
+erDiagram
+    users ||--o{ files : owns
+    users ||--o| subscriptions : has
+    users ||--o{ notifications : receives
+    users ||--o{ audit_log : acts
+    users |o--o| files : avatar
+
+    users {
+        uuid id PK "= Supabase auth uid"
+        citext email UK
+        text display_name
+        uuid avatar_file_id FK
+        text status "active | banned"
+        timestamptz deleted_at "soft delete"
+    }
+    files {
+        uuid id PK
+        uuid owner_id FK
+        text bucket
+        text key
+        text mime_type
+        bigint size_bytes
+        text status "pending | ready | failed"
+    }
+    subscriptions {
+        uuid id PK
+        uuid user_id FK "unique"
+        text stripe_customer_id UK
+        text stripe_subscription_id UK
+        text plan "free | pro"
+        text status "mirrors Stripe"
+        timestamptz current_period_end
+    }
+    notifications {
+        uuid id PK
+        uuid user_id FK
+        text type "billing.payment_failed"
+        jsonb payload
+        timestamptz read_at "null = unread"
+    }
+    audit_log {
+        bigint id PK "append-only"
+        uuid actor_id "null = system"
+        text action
+        text target_type
+        uuid target_id
+        jsonb meta
+    }
+    webhook_events {
+        text id PK "provider event id"
+        text provider
+        timestamptz processed_at
+    }
+    </pre>
+  </div>
+
+  <h3>Table notes</h3>
+  <table>
+    <tr><th>Table</th><th>Purpose &amp; key details</th></tr>
+    <tr><td><code>users</code></td><td>App-owned mirror of the Supabase auth user; <code>id</code> equals the JWT <code>sub</code> claim. Created lazily on first authenticated request (JIT provisioning). Soft-deleted, purged by cron after 30 days.</td></tr>
+    <tr><td><code>files</code></td><td>Object metadata; key = <code>uploads/{owner_id}/{uuid}</code>. Stays <code>pending</code> until the client confirms and the server verifies size/type against R2.</td></tr>
+    <tr><td><code>subscriptions</code></td><td>One row per user (unique FK). <code>status</code> mirrors Stripe verbatim; app code reads entitlements only from here, never from Stripe at request time.</td></tr>
+    <tr><td><code>notifications</code></td><td>In-app feed. Composite index on <code>(user_id, read_at)</code> serves the unread query.</td></tr>
+    <tr><td><code>audit_log</code></td><td>Append-only record of sensitive actions (<code>user.banned</code>, <code>subscription.canceled</code>). <code>actor_id</code> null = system.</td></tr>
+    <tr><td><code>webhook_events</code></td><td>Idempotency ledger: provider event id as PK; insert-or-skip makes webhook processing exactly-once.</td></tr>
+  </table>
+  <div class="callout"><strong>Indexing rule:</strong> every foreign key gets an index at creation; composite indexes are added only from observed query plans, never speculatively.</div>
+</section>
+
+<!-- ============ AUTH ============ -->
+<section id="auth">
+  <div class="sec-label"><span class="sec-num">06</span><h2>Identity &amp; access</h2></div>
+  <p class="lede">Supabase owns credentials, sessions, OAuth, and resets. The backend's entire job is verifying a JWT and mapping it to a local user — no auth code to maintain.</p>
+
+  <div class="panel diagram">
+    <div class="panel-title">Auth sequence</div>
+    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant SA as Supabase Auth
+    participant API as FastAPI
+    participant PG as Postgres
+
+    B->>SA: login / OAuth / magic link
+    SA-->>B: JWT (~1h) + refresh token
+    B->>API: GET /me — Bearer JWT
+    API->>API: verify sig · exp · aud vs cached JWKS
+    API->>PG: SELECT users WHERE id = jwt.sub
+    alt first request
+        API->>PG: INSERT users (JIT provisioning)
+    end
+    alt banned / deleted
+        API-->>B: 403 error envelope
+    else ok
+        API-->>B: 200 profile
+    end
+    Note over B,SA: Supabase JS auto-refreshes tokens
+    </pre>
+  </div>
+
+  <ul>
+    <li><strong><code>get_current_user</code> dependency</strong> — extract Bearer token → verify signature/expiry/audience against the cached Supabase JWKS (re-fetch on unknown <code>kid</code>) → load or JIT-create the <code>users</code> row → return a typed <code>CurrentUser</code>. No network call on the hot path.</li>
+    <li><strong>Authorization</strong> — ownership-based: services assert <code>resource.owner_id == current_user.id</code> and return <strong>404, not 403</strong>, to avoid leaking resource existence. An <code>is_admin</code> JWT claim covers a future admin panel; no RBAC tables until B2B features demand them.</li>
+    <li><strong>Webhooks</strong> — bypass JWT auth entirely; provider signature verification (Stripe-Signature) is the credential.</li>
+  </ul>
+</section>
+
+<!-- ============ JOBS ============ -->
+<section id="jobs">
+  <div class="sec-label"><span class="sec-num">07</span><h2>Background jobs</h2></div>
+  <p class="lede">Anything slower than ~200ms that isn't the response itself gets enqueued. One worker process for MVP.</p>
+  <ul>
+    <li>Celery app in <code>workers/celery_app.py</code>; tasks grouped per domain in <code>workers/tasks/</code>. Two queues: <code>default</code> and <code>low</code> (bulk/cleanup).</li>
+    <li>Every task is <strong>idempotent</strong>; retries use exponential backoff (max 5); terminal failures land in Sentry via Celery's failure handler.</li>
+    <li><strong>Beat crons:</strong> purge soft-deleted users after 30 days · expire stale <code>pending</code> files · reconcile subscriptions against Stripe nightly.</li>
+  </ul>
+</section>
+
+<!-- ============ FILES ============ -->
+<section id="files">
+  <div class="sec-label"><span class="sec-num">08</span><h2>File uploads</h2></div>
+  <p class="lede">Bytes go browser → R2 directly. The API only issues URLs and records metadata.</p>
+  <ol class="steps">
+    <li><div><span class="t">Presign</span> — <span class="d"><code>POST /files/presign</code> validates type/size caps, inserts a <code>pending</code> row, returns a 15-minute pre-signed PUT URL.</span></div></li>
+    <li><div><span class="t">Upload</span> — <span class="d">Browser PUTs the object straight to R2.</span></div></li>
+    <li><div><span class="t">Confirm</span> — <span class="d"><code>POST /files/{id}/confirm</code>: server HEADs the object, verifies size and MIME, flips status to <code>ready</code>.</span></div></li>
+    <li><div><span class="t">Download</span> — <span class="d">Short-lived pre-signed GET URLs only. No public buckets, ever.</span></div></li>
+  </ol>
+</section>
+
+<!-- ============ PAYMENTS ============ -->
+<section id="payments">
+  <div class="sec-label"><span class="sec-num">09</span><h2>Payments</h2></div>
+  <p class="lede">Stripe hosts checkout and the customer portal; the app never touches card data. State flows one way: Stripe → webhooks → local table.</p>
+  <ul>
+    <li><code>POST /billing/checkout</code> creates or reuses the Stripe customer and returns a Checkout Session URL.</li>
+    <li>Webhook handler: verify signature → insert event id into <code>webhook_events</code> (skip if already present) → upsert <code>subscriptions</code> → enqueue side effects (email, in-app notification).</li>
+    <li>Entitlement checks read only the local <code>subscriptions</code> table; a nightly reconcile job catches any missed webhooks.</li>
+  </ul>
+</section>
+
+<!-- ============ REDIS ============ -->
+<section id="redis">
+  <div class="sec-label"><span class="sec-num">10</span><h2>Redis</h2></div>
+  <p class="lede">One instance, four jobs.</p>
+  <table>
+    <tr><th>Use</th><th>Key pattern</th><th>TTL</th></tr>
+    <tr><td>Read-through cache</td><td><code>cache:{module}:{key}</code></td><td>60s – 1h</td></tr>
+    <tr><td>Rate limiting</td><td><code>rl:{user_id}:{window}</code> INCR</td><td>window</td></tr>
+    <tr><td>Idempotency keys</td><td><code>idem:{key}</code> SETNX</td><td>24h</td></tr>
+    <tr><td>Celery broker + results</td><td>Celery-managed</td><td>—</td></tr>
+  </table>
+  <div class="callout"><strong>Invalidation policy:</strong> delete-on-write, performed only by the owning module's service. If invalidation ever gets complicated, shorten TTLs instead of adding pub/sub.</div>
+</section>
+
+<!-- ============ OBSERVABILITY ============ -->
+<section id="observability">
+  <div class="sec-label"><span class="sec-num">11</span><h2>Observability</h2></div>
+  <ul>
+    <li><strong>Logs</strong> — structlog JSON with <code>request_id</code> (returned as <code>X-Request-ID</code>), <code>user_id</code>, <code>path</code>, <code>duration_ms</code> on every line.</li>
+    <li><strong>Errors</strong> — Sentry on API, worker, and frontend; releases tagged with the git SHA.</li>
+    <li><strong>Health</strong> — <code>/health</code> pings DB and Redis for orchestrator checks. Full metrics stack deferred until there's traffic worth graphing.</li>
+  </ul>
+</section>
+
+<!-- ============ INFRA ============ -->
+<section id="infra">
+  <div class="sec-label"><span class="sec-num">12</span><h2>Environments &amp; CI</h2></div>
+  <table>
+    <tr><th>Env</th><th>Frontend</th><th>API + worker</th><th>Postgres</th><th>Redis</th></tr>
+    <tr><td><strong>local</strong></td><td>next dev</td><td>uvicorn --reload + celery</td><td>docker-compose</td><td>docker-compose (+ MinIO, Mailpit)</td></tr>
+    <tr><td><strong>staging</strong></td><td>Vercel preview</td><td>Railway ×2</td><td>Neon branch</td><td>Upstash</td></tr>
+    <tr><td><strong>prod</strong></td><td>Vercel</td><td>Railway ×2</td><td>Neon (backups on)</td><td>Upstash</td></tr>
+  </table>
+  <ul>
+    <li>One Dockerfile serves API and worker (different start command). Config is env-vars-only via pydantic-settings; secrets live in Railway/Vercel stores, never in git.</li>
+    <li>Migrations run as a release step (<code>alembic upgrade head</code>) before new code takes traffic, and must stay backward-compatible one version: <strong>expand → migrate → contract</strong>.</li>
+    <li>Feature flags: a simple <code>feature_flags</code> table + cached lookup — added when first needed, not before.</li>
+  </ul>
+  <div class="callout"><strong>CI on every PR:</strong> Ruff → mypy → pytest (unit + API against testcontainers Postgres/Redis) → Docker build. Merge to <code>main</code> deploys staging; a tag deploys prod.</div>
+</section>
+
+<!-- ============ TESTING ============ -->
+<section id="testing">
+  <div class="sec-label"><span class="sec-num">13</span><h2>Testing</h2></div>
+  <p class="lede">Three tiers, three gates. A build step advances only when its tiers are green. Full detail in <code>TESTING.md</code>.</p>
+  <table>
+    <tr><th>Tier</th><th>Proves</th><th>Dependencies &amp; approach</th></tr>
+    <tr><td><strong>UT</strong> — Unit</td><td>One service function's logic in isolation</td><td>External deps (DB, email, storage, Stripe) replaced by in-memory <strong>fakes</strong> — the payoff for keeping them behind interfaces. Docker-free; runs on every save. <code>pytest -m unit</code>.</td></tr>
+    <tr><td><strong>SIT</strong> — System Integration</td><td>Modules wired to real infrastructure end to end</td><td>httpx <code>AsyncClient</code> against the real app + <strong>testcontainers</strong> Postgres &amp; Redis; auth via a faked JWT signer + test JWKS. Stripe webhooks replayed <em>twice</em> to prove idempotency. <code>pytest -m integration</code>.</td></tr>
+    <tr><td><strong>UAT</strong> — User Acceptance</td><td>Real user flows meet acceptance criteria</td><td>Manual validation on the <strong>staging</strong> environment (real Supabase login, Stripe test mode); optionally scripted browser E2E later. This is the "ship to staging before the next step" gate.</td></tr>
+  </table>
+  <div class="callout"><strong>Bar:</strong> every service function has a UT; every endpoint has at least a happy-path and an auth-failure SIT; every build step is accepted on staging (UAT) before the next begins.</div>
+</section>
+
+<!-- ============ BUILD ============ -->
+<section id="build">
+  <div class="sec-label"><span class="sec-num">14</span><h2>Build order</h2></div>
+  <p class="lede">Each step ships to staging before the next begins.</p>
+  <ol class="steps">
+    <li><div><span class="t">Skeleton</span> — <span class="d">repo, Docker Compose, CI, <code>core/</code> (settings, db, logging), <code>/health</code>.</span></div></li>
+    <li><div><span class="t">Auth + users</span> — <span class="d">the <code>/me</code> JIT flow; proves the whole vertical end to end.</span></div></li>
+    <li><div><span class="t">Files</span> — <span class="d">presign → upload → confirm.</span></div></li>
+    <li><div><span class="t">Worker + email</span> — <span class="d">Celery wired up; welcome email as the first job.</span></div></li>
+    <li><div><span class="t">Billing</span> — <span class="d">Checkout, webhooks, nightly reconcile.</span></div></li>
+    <li><div><span class="t">Platform polish</span> — <span class="d">notifications, audit log, rate limiting, idempotency keys.</span></div></li>
+    <li><div><span class="t">Hardening</span> — <span class="d">Sentry release tagging, soft-delete crons, load-test the hot paths.</span></div></li>
+  </ol>
+</section>
+
+</main>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: 'loose',
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#eef2ff',
+      primaryBorderColor: '#c7d2fe',
+      primaryTextColor: '#111827',
+      lineColor: '#9ca3af',
+      fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+      fontSize: '14px'
+    }
+  });
+</script>
+</body>
+</html>

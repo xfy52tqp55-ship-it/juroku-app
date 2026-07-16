@@ -1,0 +1,61 @@
+erDiagram
+    users {
+        uuid id PK "= Supabase auth uid"
+        citext email UK
+        text display_name
+        uuid avatar_file_id FK
+        text status "active | banned"
+        timestamptz deleted_at "soft delete"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    files {
+        uuid id PK
+        uuid owner_id FK
+        text bucket
+        text key
+        text mime_type
+        bigint size_bytes
+        text status "pending | ready | failed"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    subscriptions {
+        uuid id PK
+        uuid user_id FK,UK
+        text stripe_customer_id UK
+        text stripe_subscription_id UK
+        text plan "free | pro"
+        text status "mirrors Stripe"
+        timestamptz current_period_end
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    notifications {
+        uuid id PK
+        uuid user_id FK
+        text type "e.g. billing.payment_failed"
+        jsonb payload
+        timestamptz read_at "null = unread"
+        timestamptz created_at
+    }
+    audit_log {
+        bigint id PK "append-only"
+        uuid actor_id "null = system"
+        text action
+        text target_type
+        uuid target_id
+        jsonb meta
+        timestamptz created_at
+    }
+    webhook_events {
+        text id PK "provider event id"
+        text provider
+        timestamptz processed_at
+    }
+
+    users ||--o{ files : owns
+    users ||--o| subscriptions : has
+    users ||--o{ notifications : receives
+    users ||--o{ audit_log : acts
+    users |o--o| files : "avatar_file_id"

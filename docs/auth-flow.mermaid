@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    participant B as Browser (Next.js + Supabase JS)
+    participant SA as Supabase Auth
+    participant API as FastAPI (/api/v1)
+    participant PG as Postgres
+
+    Note over B,SA: Login / signup / OAuth handled entirely by Supabase
+    B->>SA: signInWithPassword / OAuth / magic link
+    SA-->>B: access token (JWT ~1h) + refresh token
+
+    B->>API: GET /me  (Authorization: Bearer JWT)
+    API->>API: verify signature, exp, aud<br/>against cached Supabase JWKS
+    alt unknown kid
+        API->>SA: re-fetch JWKS
+    end
+    API->>PG: SELECT users WHERE id = jwt.sub
+    alt no row (first request)
+        API->>PG: INSERT users (id, email)  -- JIT provisioning
+    end
+    alt banned or soft-deleted
+        API-->>B: 403 error envelope
+    else ok
+        API-->>B: 200 profile JSON
+    end
+
+    Note over B,SA: Token expiry — Supabase JS auto-refreshes
+    B->>SA: refresh token
+    SA-->>B: new access token
