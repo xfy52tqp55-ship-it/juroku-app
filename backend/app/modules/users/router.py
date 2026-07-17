@@ -19,6 +19,7 @@ async def read_me(current_user: CurrentUser = Depends(get_current_user)) -> User
     return UserRead(
         id=current_user.id,
         email=current_user.email,
+        username=current_user.username,
         display_name=current_user.display_name,
         status=current_user.status,
     )
@@ -34,7 +35,9 @@ async def update_me(
     user = await service.get(current_user.id)
     if user is None:  # pragma: no cover - just authenticated
         raise AppError(status_code=404, code="not_found", message="User not found")
-    user = await service.update_profile(user, display_name=payload.display_name)
+    user = await service.update_profile(
+        user, username=payload.username, display_name=payload.display_name
+    )
     return UserRead.model_validate(user)
 
 

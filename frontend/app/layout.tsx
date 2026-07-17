@@ -1,25 +1,15 @@
 import type { ReactNode } from "react";
+import "./globals.css";
 
 export const metadata = {
   title: "Juroku",
-  description: "Auth demo — Supabase login + backend /me",
+  description: "Sign up or log in with Supabase, backed by the FastAPI API.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body
-        style={{
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          maxWidth: 560,
-          margin: "48px auto",
-          padding: "0 20px",
-          color: "#111827",
-          lineHeight: 1.5,
-        }}
-      >
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -47,6 +47,7 @@ async def get_current_user(
     return CurrentUser(
         id=user.id,
         email=user.email,
+        username=user.username,
         display_name=user.display_name,
         status=user.status,
         is_admin=bool(claims.get("is_admin", False)),

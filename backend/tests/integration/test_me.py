@@ -20,6 +20,40 @@ async def test_me_requires_token(client: AsyncClient) -> None:
     assert resp.json()["error"]["code"] == "unauthorized"
 
 
+async def test_patch_me_sets_username(client: AsyncClient, token_factory: TokenFactory) -> None:
+    token = token_factory.mint(sub=str(uuid.uuid4()), email="uname@example.com")
+    await client.get("/api/v1/me", headers=_auth(token))  # JIT create
+
+    resp = await client.patch("/api/v1/me", headers=_auth(token), json={"username": "ada_l"})
+    assert resp.status_code == 200
+    assert resp.json()["username"] == "ada_l"
+
+    again = await client.get("/api/v1/me", headers=_auth(token))
+    assert again.json()["username"] == "ada_l"
+
+
+async def test_username_must_be_unique(client: AsyncClient, token_factory: TokenFactory) -> None:
+    first = token_factory.mint(sub=str(uuid.uuid4()), email="first@example.com")
+    second = token_factory.mint(sub=str(uuid.uuid4()), email="second@example.com")
+    for tok in (first, second):
+        await client.get("/api/v1/me", headers=_auth(tok))  # JIT create both
+
+    ok = await client.patch("/api/v1/me", headers=_auth(first), json={"username": "taken"})
+    assert ok.status_code == 200
+
+    clash = await client.patch("/api/v1/me", headers=_auth(second), json={"username": "taken"})
+    assert clash.status_code == 409
+    assert clash.json()["error"]["code"] == "username_taken"
+
+
+async def test_invalid_username_rejected(client: AsyncClient, token_factory: TokenFactory) -> None:
+    token = token_factory.mint(sub=str(uuid.uuid4()), email="bad@example.com")
+    await client.get("/api/v1/me", headers=_auth(token))
+
+    resp = await client.patch("/api/v1/me", headers=_auth(token), json={"username": "Bad Name"})
+    assert resp.status_code == 422
+
+
 async def test_me_rejects_invalid_token(client: AsyncClient) -> None:
     resp = await client.get("/api/v1/me", headers=_auth("not-a-jwt"))
     assert resp.status_code == 401
@@ -35,6 +69,7 @@ async def test_me_jit_creates_user(client: AsyncClient, token_factory: TokenFact
     assert body == {
         "id": sub,
         "email": "new@example.com",
+        "username": None,
         "display_name": None,
         "status": "active",
     }

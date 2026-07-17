@@ -21,6 +21,9 @@ class User(Base):
     # id equals the JWT `sub` claim (the Supabase auth uid); not generated here.
     id: Mapped[uuid.UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
+    # Unique handle chosen by the user; citext -> case-insensitive uniqueness.
+    # Nullable: set just after JIT provisioning, and pre-existing rows have none.
+    username: Mapped[str | None] = mapped_column(CITEXT, unique=True)
     display_name: Mapped[str | None] = mapped_column(Text)
     avatar_file_id: Mapped[uuid.UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
