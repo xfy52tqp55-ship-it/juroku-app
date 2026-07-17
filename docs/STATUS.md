@@ -18,13 +18,12 @@ Following the LLD build order (§14), plus a frontend/auth track added on top.
 | **Step 2 — Auth + users** (`/me` JIT flow, JWT verify, soft delete) | ✅ done |
 | **Step 3 — Files** (presign → upload → confirm, MinIO/R2, uuid7) | ✅ done |
 | **Frontend auth UI** (register/login, confirm-pw, username) | ✅ done |
-| **Google OAuth** ("Continue with Google") | 🟡 wired; awaiting end-to-end confirm in a real browser |
+| **Google OAuth** ("Continue with Google") | ✅ done — confirmed end-to-end in browser (2026-07-17) |
 | **Step 4 — Worker + email** (Celery, welcome email) | ⬜ next |
 | Step 5 — Billing · Step 6 — Platform polish · Step 7 — Hardening | ⬜ later |
 
-**Immediate open item:** confirm Google sign-in completes in the browser (needs a
-Google account added as a Test user in the Cloud project). Everything up to
-Google's consent screen is verified.
+**Auth is fully working locally:** email+password (with confirm + username) and
+Google OAuth both sign in end-to-end. Next feature is Step 4.
 
 ---
 

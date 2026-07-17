@@ -138,6 +138,12 @@
     <span class="chip">Next.js</span>
     <span class="chip">Modular monolith</span>
   </div>
+  <div class="callout" style="margin-top:20px">
+    <strong>Design vs. as-built:</strong> this is the original design intent. For
+    current build status, how to run it locally, and where the implementation has
+    extended this design (frontend auth, username, Google OAuth), see
+    <code>docs/STATUS.md</code>.
+  </div>
 </header>
 
 <!-- ============ OVERVIEW ============ -->
@@ -292,6 +298,7 @@ erDiagram
     users {
         uuid id PK "= Supabase auth uid"
         citext email UK
+        citext username UK "unique handle"
         text display_name
         uuid avatar_file_id FK
         text status "active | banned"
