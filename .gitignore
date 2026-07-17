@@ -17,3 +17,6 @@ __pycache__/
 # Node / frontend (later)
 node_modules/
 .next/
+
+# Local dev tooling (machine-specific)
+.claude/
